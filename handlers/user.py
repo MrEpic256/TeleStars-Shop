@@ -2,7 +2,7 @@ from aiogram import types
 from aiogram.types import CallbackQuery
 from storage.json_storage import JsonStorage
 from config import ITEMS
-from keyboards.inline import get_confirmation_keyboard
+from keyboards.inline import get_confirmation_keyboard, get_items_keyboard
 from models.transaction import Transaction
 from datetime import datetime
 import uuid
@@ -17,24 +17,45 @@ async def cmd_balance(message: types.Message):
 async def cmd_items(message: types.Message):
     items_list = "\n\n".join([
         f"{item['name']}\n"
-        f"Ціна: {item['price']} ⭐\n"
-        f"Опис: {item['description']}\n"
-        f"ID для покупки: {item_id}"
+        f"💰 Ціна: {item['price']} ⭐\n"
+        f"📝 Опис: {item['description']}"
         for item_id, item in ITEMS.items()
     ])
     
     await message.answer(
-        "Доступні предмети:\n\n" + items_list + 
-        "\n\nДля покупки використовуйте команду /buy <id>"
+        "🛍️ Доступні предмети:\n\n" + items_list,
+        reply_markup=get_items_keyboard(ITEMS)
     )
 
+async def process_buy_item(callback: CallbackQuery):
+    item_id = callback.data.split(':')[1]
+    if item_id not in ITEMS:
+        await callback.answer("Предмет не знайдено!", show_alert=True)
+        return
+
+    item = ITEMS[item_id]
+    user_data = user_storage.get(str(callback.from_user.id)) or {"stars": 0, "inventory": []}
+
+    if user_data["stars"] < item["price"]:
+        await callback.answer("Недостатньо зірок для покупки!", show_alert=True)
+        return
+
+    await callback.message.edit_text(
+        f"Ви впевнені, що хочете купити {item['name']}?\n"
+        f"💰 Ціна: {item['price']} ⭐\n"
+        f"💳 Ваш поточний баланс: {user_data['stars']} ⭐\n"
+        f"🔄 Залишиться після покупки: {user_data['stars'] - item['price']} ⭐",
+        reply_markup=get_confirmation_keyboard(item_id)
+    )
+    await callback.answer()
+
 async def cmd_buy(message: types.Message):
-    args = message.get_args().split()
-    if not args:
+    command_parts = message.text.split()
+    if len(command_parts) != 2:
         await message.answer("Використовуйте: /buy <item_id>")
         return
 
-    item_id = args[0]
+    item_id = command_parts[1]
     if item_id not in ITEMS:
         await message.answer("Предмет не знайдено!")
         return
@@ -48,9 +69,9 @@ async def cmd_buy(message: types.Message):
 
     await message.answer(
         f"Ви впевнені, що хочете купити {item['name']}?\n"
-        f"Ціна: {item['price']} ⭐\n"
-        f"Ваш поточний баланс: {user_data['stars']} ⭐\n"
-        f"Залишиться після покупки: {user_data['stars'] - item['price']} ⭐",
+        f"💰 Ціна: {item['price']} ⭐\n"
+        f"💳 Ваш поточний баланс: {user_data['stars']} ⭐\n"
+        f"🔄 Залишиться після покупки: {user_data['stars'] - item['price']} ⭐",
         reply_markup=get_confirmation_keyboard(item_id)
     )
 
@@ -88,7 +109,7 @@ async def process_purchase_confirmation(callback: CallbackQuery):
 
     await callback.message.edit_text(
         f"✅ Успішна покупка {item['name']}!\n"
-        f"Залишок балансу: {user_data['stars']} ⭐"
+        f"💰 Залишок балансу: {user_data['stars']} ⭐"
     )
     await callback.answer()
 
@@ -109,7 +130,7 @@ async def cmd_history(message: types.Message):
         await message.answer("У вас поки немає історії покупок.")
         return
 
-    history_text = "Історія ваших покупок:\n\n"
+    history_text = "📜 Історія ваших покупок:\n\n"
     for tx in sorted(user_transactions, key=lambda x: x.timestamp, reverse=True):
         history_text += (
             f"🛍️ {tx.item_name}\n"

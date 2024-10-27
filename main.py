@@ -23,7 +23,11 @@ def register_handlers():
     dp.message.register(user.cmd_buy, Command('buy'))
     dp.message.register(user.cmd_history, Command('history'))
     
-    # Purchase confirmation handlers
+    # Purchase handlers
+    dp.callback_query.register(
+        user.process_buy_item,
+        F.data.startswith("buy_item:")
+    )
     dp.callback_query.register(
         user.process_purchase_confirmation,
         F.data.startswith("confirm_purchase:")
