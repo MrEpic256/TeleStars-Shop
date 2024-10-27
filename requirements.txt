@@ -36,3 +36,4 @@ colorama
 # aioamqp  # Async work with AMQP
 # aiocache  # Async work with cache system
 # aiopath  # Async pathlib
+aiogram>=3.0.0
