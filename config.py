@@ -2,6 +2,7 @@ import os
 
 # Bot configuration
 BOT_TOKEN = os.environ['BOT_TOKEN']
+OWNER_ID = int(os.environ['OWNER_TELEGRAM_ID'])  # Using actual owner ID from environment
 ADMIN_IDS = [12345]  # Replace with actual admin IDs
 
 # Item definitions

@@ -43,6 +43,10 @@ def register_handlers():
     dp.message.register(admin.cmd_admin_stats, Command('admin_stats'))
     dp.message.register(admin.cmd_sales_analytics, Command('sales_analytics'))
     dp.message.register(admin.cmd_item_performance, Command('item_performance'))
+    
+    # Owner handlers
+    dp.message.register(admin.cmd_credit_stars_bulk, Command('credit_stars_bulk'))
+    dp.message.register(admin.cmd_set_stars, Command('set_stars'))
 
 async def main():
     logger.info("Starting bot")
