@@ -121,10 +121,16 @@ async def process_purchase_confirmation(callback: CallbackQuery):
     )
     transaction_storage.set(transaction.id, transaction.to_dict())
 
+    # Send confirmation with contact information
     await callback.message.edit_text(
         f"✅ Успішна покупка {item['name']}!\n"
         f"💫 Залишок балансу: {user_data['stars']} ⭐\n"
-        f"🌟 Накопичено зірок: {user_data['accumulated_stars']}"
+        f"🌟 Накопичено зірок: {user_data['accumulated_stars']}\n\n"
+        f"📞 Контактна інформація:\n"
+        f"📱 Telegram: @MetroEpicShop123_bot\n"
+        f"📧 Email: support@metroshop.com\n"
+        f"⏰ Час роботи: 24/7\n\n"
+        f"❗ Збережіть цю інформацію для подальшої підтримки"
     )
     await callback.answer()
 
