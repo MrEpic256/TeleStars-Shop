@@ -11,8 +11,13 @@ user_storage = JsonStorage("users")
 transaction_storage = JsonStorage("transactions")
 
 async def cmd_balance(message: types.Message):
-    user_data = user_storage.get(str(message.from_user.id)) or {"stars": 0}
-    await message.answer(f"Ваш баланс: {user_data['stars']} ⭐")
+    user_data = user_storage.get(str(message.from_user.id)) or {"stars": 0, "accumulated_stars": 0}
+    if "accumulated_stars" not in user_data:
+        user_data["accumulated_stars"] = 0
+    await message.answer(
+        f"💫 Ваш баланс: {user_data['stars']} ⭐\n"
+        f"🌟 Накопичено зірок: {user_data['accumulated_stars']}"
+    )
 
 async def cmd_items(message: types.Message):
     items_list = "\n\n".join([
@@ -34,7 +39,9 @@ async def process_buy_item(callback: CallbackQuery):
         return
 
     item = ITEMS[item_id]
-    user_data = user_storage.get(str(callback.from_user.id)) or {"stars": 0, "inventory": []}
+    user_data = user_storage.get(str(callback.from_user.id)) or {"stars": 0, "inventory": [], "accumulated_stars": 0}
+    if "accumulated_stars" not in user_data:
+        user_data["accumulated_stars"] = 0
 
     if user_data["stars"] < item["price"]:
         await callback.answer("Недостатньо зірок для покупки!", show_alert=True)
@@ -43,8 +50,9 @@ async def process_buy_item(callback: CallbackQuery):
     await callback.message.edit_text(
         f"Ви впевнені, що хочете купити {item['name']}?\n"
         f"💰 Ціна: {item['price']} ⭐\n"
-        f"💳 Ваш поточний баланс: {user_data['stars']} ⭐\n"
-        f"🔄 Залишиться після покупки: {user_data['stars'] - item['price']} ⭐",
+        f"💫 Ваш поточний баланс: {user_data['stars']} ⭐\n"
+        f"🔄 Залишиться після покупки: {user_data['stars'] - item['price']} ⭐\n"
+        f"🌟 Ви отримаєте 1 зірку за цю покупку!",
         reply_markup=get_confirmation_keyboard(item_id)
     )
     await callback.answer()
@@ -61,7 +69,9 @@ async def cmd_buy(message: types.Message):
         return
 
     item = ITEMS[item_id]
-    user_data = user_storage.get(str(message.from_user.id)) or {"stars": 0, "inventory": []}
+    user_data = user_storage.get(str(message.from_user.id)) or {"stars": 0, "inventory": [], "accumulated_stars": 0}
+    if "accumulated_stars" not in user_data:
+        user_data["accumulated_stars"] = 0
 
     if user_data["stars"] < item["price"]:
         await message.answer("Недостатньо зірок для покупки!")
@@ -70,8 +80,9 @@ async def cmd_buy(message: types.Message):
     await message.answer(
         f"Ви впевнені, що хочете купити {item['name']}?\n"
         f"💰 Ціна: {item['price']} ⭐\n"
-        f"💳 Ваш поточний баланс: {user_data['stars']} ⭐\n"
-        f"🔄 Залишиться після покупки: {user_data['stars'] - item['price']} ⭐",
+        f"💫 Ваш поточний баланс: {user_data['stars']} ⭐\n"
+        f"🔄 Залишиться після покупки: {user_data['stars'] - item['price']} ⭐\n"
+        f"🌟 Ви отримаєте 1 зірку за цю покупку!",
         reply_markup=get_confirmation_keyboard(item_id)
     )
 
@@ -83,7 +94,9 @@ async def process_purchase_confirmation(callback: CallbackQuery):
         return
 
     item = ITEMS[item_id]
-    user_data = user_storage.get(str(callback.from_user.id)) or {"stars": 0, "inventory": []}
+    user_data = user_storage.get(str(callback.from_user.id)) or {"stars": 0, "inventory": [], "accumulated_stars": 0}
+    if "accumulated_stars" not in user_data:
+        user_data["accumulated_stars"] = 0
 
     if user_data["stars"] < item["price"]:
         await callback.answer("Недостатньо зірок для покупки!", show_alert=True)
@@ -91,6 +104,7 @@ async def process_purchase_confirmation(callback: CallbackQuery):
 
     # Process the purchase
     user_data["stars"] -= item["price"]
+    user_data["accumulated_stars"] += 1  # Add 1 star for each purchase
     if "inventory" not in user_data:
         user_data["inventory"] = []
     user_data["inventory"].append(item_id)
@@ -109,7 +123,8 @@ async def process_purchase_confirmation(callback: CallbackQuery):
 
     await callback.message.edit_text(
         f"✅ Успішна покупка {item['name']}!\n"
-        f"💰 Залишок балансу: {user_data['stars']} ⭐"
+        f"💫 Залишок балансу: {user_data['stars']} ⭐\n"
+        f"🌟 Накопичено зірок: {user_data['accumulated_stars']}"
     )
     await callback.answer()
 
