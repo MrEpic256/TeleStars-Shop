@@ -37,3 +37,4 @@ colorama
 # aiocache  # Async work with cache system
 # aiopath  # Async pathlib
 aiogram>=3.0.0
+uuid

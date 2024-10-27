@@ -21,6 +21,7 @@ def register_handlers():
     dp.message.register(user.cmd_balance, Command('balance'))
     dp.message.register(user.cmd_items, Command('items'))
     dp.message.register(user.cmd_buy, Command('buy'))
+    dp.message.register(user.cmd_history, Command('history'))
     
     # Purchase confirmation handlers
     dp.callback_query.register(

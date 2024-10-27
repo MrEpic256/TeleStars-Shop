@@ -3,8 +3,12 @@ from aiogram.types import CallbackQuery
 from storage.json_storage import JsonStorage
 from config import ITEMS
 from keyboards.inline import get_confirmation_keyboard
+from models.transaction import Transaction
+from datetime import datetime
+import uuid
 
 user_storage = JsonStorage("users")
+transaction_storage = JsonStorage("transactions")
 
 async def cmd_balance(message: types.Message):
     user_data = user_storage.get(str(message.from_user.id)) or {"stars": 0}
@@ -42,7 +46,6 @@ async def cmd_buy(message: types.Message):
         await message.answer("Недостатньо зірок для покупки!")
         return
 
-    # Show confirmation message with inline keyboard
     await message.answer(
         f"Ви впевнені, що хочете купити {item['name']}?\n"
         f"Ціна: {item['price']} ⭐\n"
@@ -52,7 +55,6 @@ async def cmd_buy(message: types.Message):
     )
 
 async def process_purchase_confirmation(callback: CallbackQuery):
-    # Extract item_id from callback data
     action, item_id = callback.data.split(":")
     
     if item_id not in ITEMS:
@@ -62,7 +64,6 @@ async def process_purchase_confirmation(callback: CallbackQuery):
     item = ITEMS[item_id]
     user_data = user_storage.get(str(callback.from_user.id)) or {"stars": 0, "inventory": []}
 
-    # Recheck if user still has enough stars
     if user_data["stars"] < item["price"]:
         await callback.answer("Недостатньо зірок для покупки!", show_alert=True)
         return
@@ -74,7 +75,17 @@ async def process_purchase_confirmation(callback: CallbackQuery):
     user_data["inventory"].append(item_id)
     user_storage.set(str(callback.from_user.id), user_data)
 
-    # Update the message and show success
+    # Record the transaction
+    transaction = Transaction(
+        id=str(uuid.uuid4()),
+        user_id=callback.from_user.id,
+        item_id=item_id,
+        item_name=item["name"],
+        price=item["price"],
+        timestamp=datetime.now()
+    )
+    transaction_storage.set(transaction.id, transaction.to_dict())
+
     await callback.message.edit_text(
         f"✅ Успішна покупка {item['name']}!\n"
         f"Залишок балансу: {user_data['stars']} ⭐"
@@ -84,3 +95,26 @@ async def process_purchase_confirmation(callback: CallbackQuery):
 async def process_purchase_cancellation(callback: CallbackQuery):
     await callback.message.edit_text("❌ Покупку скасовано.")
     await callback.answer()
+
+async def cmd_history(message: types.Message):
+    """Show user's transaction history."""
+    transactions = transaction_storage.get_all()
+    user_transactions = [
+        Transaction.from_dict(tx_id, tx_data)
+        for tx_id, tx_data in transactions.items()
+        if tx_data["user_id"] == message.from_user.id
+    ]
+    
+    if not user_transactions:
+        await message.answer("У вас поки немає історії покупок.")
+        return
+
+    history_text = "Історія ваших покупок:\n\n"
+    for tx in sorted(user_transactions, key=lambda x: x.timestamp, reverse=True):
+        history_text += (
+            f"🛍️ {tx.item_name}\n"
+            f"💰 Ціна: {tx.price} ⭐\n"
+            f"📅 Дата: {tx.timestamp.strftime('%Y-%m-%d %H:%M:%S')}\n\n"
+        )
+
+    await message.answer(history_text)

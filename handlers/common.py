@@ -13,5 +13,6 @@ async def cmd_help(message: types.Message):
         "/items - Показати доступні предмети\n"
         "/balance - Перевірити баланс\n"
         "/buy <item_id> - Купити предмет\n"
+        "/history - Показати історію покупок\n"
         "/help - Показати це повідомлення"
     )
