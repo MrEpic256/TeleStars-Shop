@@ -1,12 +1,8 @@
 import asyncio
-import structlog
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command
 from config import BOT_TOKEN
 from handlers import common, user, admin
-
-# Configure logging
-logger = structlog.get_logger()
 
 # Initialize bot and dispatcher
 bot = Bot(token=BOT_TOKEN)
@@ -16,12 +12,25 @@ def register_handlers():
     # Common handlers
     dp.message.register(common.cmd_start, Command('start'))
     dp.message.register(common.cmd_help, Command('help'))
+    dp.message.register(common.cmd_language, Command('language'))
     
-    # User handlers
+    # Language selection
+    dp.callback_query.register(
+        common.process_language_selection,
+        F.data.startswith("lang_")
+    )
+    
+    # User handlers (Commands)
     dp.message.register(user.cmd_balance, Command('balance'))
     dp.message.register(user.cmd_items, Command('items'))
     dp.message.register(user.cmd_buy, Command('buy'))
     dp.message.register(user.cmd_history, Command('history'))
+    
+    # Button handlers (Text messages)
+    dp.message.register(user.handle_items_button, F.text.in_(['🛍️ Товари', '🛍️ Товары', '🛍️ Items', '🛍️ Artikel']))
+    dp.message.register(user.handle_balance_button, F.text.in_(['💰 Баланс', '💰 Balance', '💰 Guthaben']))
+    dp.message.register(user.handle_history_button, F.text.in_(['📜 Історія', '📜 История', '📜 History', '📜 Verlauf']))
+    dp.message.register(common.cmd_language, F.text.in_(['🌍 Мова', '🌍 Язык', '🌍 Language', '🌍 Sprache']))
     
     # Purchase handlers
     dp.callback_query.register(
@@ -49,7 +58,7 @@ def register_handlers():
     dp.message.register(admin.cmd_set_stars, Command('set_stars'))
 
 async def main():
-    logger.info("Starting bot")
+    print("Starting bot...")
     register_handlers()
     await dp.start_polling(bot, skip_updates=True)
 

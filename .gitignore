@@ -183,3 +183,23 @@ fabric.properties
 
 # idea folder, uncomment if you don't need it
 .idea
+
+# Bot data storage
+data/*.json
+!data/.gitkeep
+
+# IDE and editors
+.vscode/
+.cursor/
+.qodo/
+.specstory/
+.snapshots/
+.cache/
+.local/
+.pythonlibs/
+.upm/
+.autopilot.json
+
+# OS files
+.DS_Store
+Thumbs.db
